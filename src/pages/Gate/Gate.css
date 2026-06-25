@@ -1,0 +1,53 @@
+.gateScene {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* 🏛️ background mansion */
+  .mansionBg {
+    position: absolute;
+    inset: 0;
+
+    background-image: url("/images/Gate.png");
+    background-repeat: no-repeat;
+    background-position: center bottom;
+
+    background-size: cover;
+
+    z-index: 0;
+  }
+
+  /* 🌑 cinemsatic dark overlay */
+  .darkOverlay {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+      circle at center,
+      rgba(0,0,0,0.2),
+      rgba(0,0,0,0.75)
+    );
+    z-index: 1;
+  }
+
+  .teleportOverlay {
+    position: absolute;
+    inset: 0;
+
+    z-index: 9999;
+
+    background: black;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  /* 🎬 Fullscreen Video */
+  .teleportVideo {
+    width: 100%;
+    height: 100%;
+
+    object-fit: cover;
+  }
+

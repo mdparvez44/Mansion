@@ -1,0 +1,157 @@
+/* =========================
+   BACKGROUND
+========================= */
+
+.bgLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.bgImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  position: fixed;
+  animation: zoomSlow 20s ease-in-out infinite alternate;
+}
+
+/* =========================
+   DARK OVERLAY
+========================= */
+
+.darkLayer {
+  position: absolute;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.65);
+  z-index: 5;
+}
+
+/* =========================
+   FOG LAYERS
+========================= */
+
+.fogSlow {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 30% 40%,
+    rgba(255, 255, 255, 0.10),
+    transparent 60%
+  );
+  filter: blur(80px);
+  animation: fogSlow 25s ease-in-out infinite alternate;
+}
+
+.fogFast {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 70% 60%,
+    rgba(255, 255, 255, 0.08),
+    transparent 65%
+  );
+  filter: blur(100px);
+  animation: fogFast 15s ease-in-out infinite alternate;
+}
+
+/* =========================
+   TEXT
+========================= */
+
+.centerText {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 10;
+  text-align: center;
+  color: white;
+}
+
+.title {
+  font-size: 3rem;
+  letter-spacing: 10px;
+  font-family: serif;
+  animation: glow 3s ease-in-out infinite;
+}
+
+.subtitle {
+  margin-top: 1rem;
+  color: #d1d5db;
+  font-size: 1.2rem;
+  letter-spacing: 3px;
+  font-family: serif;
+}
+
+/* =========================
+   ANIMATIONS
+========================= */
+
+@keyframes zoomSlow {
+  0% {
+    transform: scale(1.05);
+  }
+  100% {
+    transform: scale(1.12);
+  }
+}
+
+@keyframes fogSlow {
+  0% {
+    transform: translateX(-2%) translateY(0%);
+  }
+  100% {
+    transform: translateX(2%) translateY(1%);
+  }
+}
+
+@keyframes fogFast {
+  0% {
+    transform: translateX(2%) translateY(1%);
+  }
+  100% {
+    transform: translateX(-3%) translateY(-2%);
+  }
+}
+
+@keyframes glow {
+  0% {
+    text-shadow: 0 0 5px rgba(255, 255, 255, 0.2);
+  }
+  50% {
+    text-shadow: 0 0 25px rgba(255, 255, 255, 0.6);
+  }
+  100% {
+    text-shadow: 0 0 5px rgba(255, 255, 255, 0.2);
+  }
+}
+
+@keyframes dustMove {
+  0% {
+    transform: translate(0px, 0px);
+  }
+  100% {
+    transform: translate(10px, 10px);
+  }
+}
+
+/* OPTIONAL particles layer if you want later */
+.particles {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+  background-image: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.2) 1px,
+    transparent 1px
+  );
+  background-size: 3px 3px;
+  opacity: 0.15;
+  animation: dustMove 12s linear infinite;
+}
