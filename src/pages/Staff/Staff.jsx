@@ -1,5 +1,9 @@
 "use client";
 
+/* eslint-disable react-hooks/immutability */
+
+import * as THREE from "three";
+
 import {
     useFBX,
     useAnimations,
@@ -12,13 +16,16 @@ import {
 } from "react";
 
 
+import { useFrame } from "@react-three/fiber";
+
 import { useButler } from "../../context/ButlerContext.jsx";
 
 export const Staff = (props) => {
+    const { isRoom, stage } = props;
 
     const group = useRef();
 
-    const { aiState } = useButler();
+    const { aiState, setAiState, isSpeaking } = useButler();
 
     // =========================
     // LOAD MODEL
@@ -48,6 +55,10 @@ export const Staff = (props) => {
         "/animations/Waving.fbx"
     );
 
+    const sitStand = useFBX(
+        "/animations/sit_stand.fbx"
+    );
+
     // =========================
     // RENAME ANIMATIONS
     // =========================
@@ -60,16 +71,21 @@ export const Staff = (props) => {
 
     wave.animations[0].name = "Wave";
 
+    if (sitStand.animations && sitStand.animations.length > 0) {
+        sitStand.animations[0].name = "SitStand";
+    }
+
     // =========================
     // COMBINE ALL
     // =========================
 
-    const { actions } = useAnimations(
+    const { actions, mixer } = useAnimations(
         [
             idle.animations[0],
             bow.animations[0],
             walk.animations[0],
             wave.animations[0],
+            sitStand.animations[0],
         ],
         group
     );
@@ -115,7 +131,12 @@ export const Staff = (props) => {
 
     useEffect(() => {
 
-        if (!aiState.message) return;
+        if (!isSpeaking) {
+            const timeout = setTimeout(() => {
+                setMouth("M");
+            }, 0);
+            return () => clearTimeout(timeout);
+        }
 
         let i = 0;
 
@@ -129,21 +150,17 @@ export const Staff = (props) => {
 
         }, 120);
 
-        setTimeout(() => {
-
+        return () => {
             clearInterval(interval);
+        };
 
-            setMouth("M");
-
-        }, 4000);
-
-    }, [aiState.message]);
+    }, [isSpeaking]);
 
     // =========================
     // FACE ANIMATION
     // =========================
 
-    useEffect(() => {
+    useFrame(() => {
 
         maid.traverse((child) => {
 
@@ -158,105 +175,155 @@ export const Staff = (props) => {
                 const influences =
                     child.morphTargetInfluences;
 
-                Object.keys(dict).forEach(
-                    (key) => {
-
-                        influences[
-                            dict[key]
-                        ] = 0;
-
+                // Reset only the viseme mouth target influences
+                visemes.forEach((v) => {
+                    const mouthName = `mouth_${v}`;
+                    if (dict[mouthName] !== undefined) {
+                        influences[dict[mouthName]] = 0;
                     }
-                );
+                });
 
                 // blink
-
-                if (
-                    blink &&
-                    dict["Blink"] !== undefined
-                ) {
-
-                    influences[
-                        dict["Blink"]
-                    ] = 1;
-
+                if (dict["Blink"] !== undefined) {
+                    influences[dict["Blink"]] = blink ? 1 : 0;
                 }
 
                 // mouth
-
-                const mouthName =
-                    `mouth_${mouth}`;
-
-                if (
-                    dict[mouthName] !==
-                    undefined
-                ) {
-
-                    influences[
-                        dict[mouthName]
-                    ] = 1;
-
+                const mouthName = `mouth_${mouth}`;
+                if (dict[mouthName] !== undefined) {
+                    influences[dict[mouthName]] = 1;
                 }
             }
         });
 
-    }, [
-        blink,
-        mouth,
-        maid,
-    ]);
+    });
+
+    const [hasPlayedArrival, setHasPlayedArrival] = useState(false);
+    const activeActionRef = useRef(null);
+
+    useEffect(() => {
+        if (!isRoom) {
+            const timeout = setTimeout(() => {
+                setHasPlayedArrival(false);
+            }, 0);
+            return () => clearTimeout(timeout);
+        }
+    }, [isRoom]);
+
+    // Timer to mark arrival as finished after 3 seconds of sitting
+    useEffect(() => {
+        if (isRoom && stage === "revealed" && isSpeaking && !hasPlayedArrival) {
+            const timer = setTimeout(() => {
+                setHasPlayedArrival(true);
+            }, 3000);
+            return () => clearTimeout(timer);
+        }
+    }, [isRoom, stage, isSpeaking, hasPlayedArrival]);
+
+    // Cleanup all animations on unmount
+    useEffect(() => {
+        return () => {
+            if (actions) {
+                Object.values(actions).forEach((action) => {
+                    action.stop();
+                });
+            }
+        };
+    }, [actions]);
+
+    // Listen to animation finished events to return to idle smoothly
+    useEffect(() => {
+        if (!mixer) return;
+
+        const handleFinished = (e) => {
+            const finishedClipName = e.action.getClip().name;
+            if (finishedClipName === "Bow" || finishedClipName === "Wave") {
+                setAiState((prev) => ({
+                    ...prev,
+                    animation: "idle",
+                }));
+            }
+        };
+
+        mixer.addEventListener("finished", handleFinished);
+        return () => {
+            mixer.removeEventListener("finished", handleFinished);
+        };
+    }, [mixer, setAiState]);
 
     // =========================
     // PLAY ANIMATIONS
     // =========================
 
     useEffect(() => {
-
         if (!actions) return;
 
-        Object.values(actions).forEach(
-            (action) => action.stop()
-        );
+        let actionName = "Idle"; // Default global fallback
 
-        // default
-        actions["Idle"]?.play();
-
-        // AI animations
-
-        if (
-            aiState.animation ===
-            "play_bow_animation"
-        ) {
-
-            actions["Bow"]
-                ?.reset()
-                .fadeIn(0.5)
-                .play();
+        if (isRoom) {
+            if (stage !== "revealed") {
+                // Keep walking active throughout the transition/video
+                actionName = "Walk";
+            } else {
+                // revealed stage in Room
+                if (!hasPlayedArrival) {
+                    if (isSpeaking) {
+                        actionName = "SitStand";
+                    } else {
+                        actionName = "Idle";
+                    }
+                } else {
+                    // Already arrived, stay sitting clamped
+                    actionName = "SitStand";
+                }
+            }
+        } else {
+            // In the Hall
+            if (aiState.animation === "play_walk_animation") {
+                actionName = "Walk";
+            } else if (aiState.animation === "play_bow_animation") {
+                actionName = "Bow";
+            } else if (aiState.animation === "wave") {
+                actionName = "Wave";
+            } else if (aiState.animation === "sit_stand") {
+                actionName = "SitStand";
+            }
         }
 
-        if (
-            aiState.animation ===
-            "play_walk_animation"
-        ) {
-
-            actions["Walk"]
-                ?.reset()
-                .fadeIn(0.5)
-                .play();
+        // If this animation is already playing, do not reset or restart it (prevents snapping/glitching)
+        if (activeActionRef.current === actionName) {
+            return;
         }
 
-        if (
-            aiState.animation ===
-            "wave"
-        ) {
+        const newAction = actions[actionName];
+        const oldAction = actions[activeActionRef.current];
 
-            actions["Wave"]
-                ?.reset()
-                .fadeIn(0.5)
-                .play();
+        // Smooth crossfade/blend transition
+        if (oldAction) {
+            oldAction.fadeOut(0.5);
         }
+
+        if (newAction) {
+            newAction.reset();
+            if (actionName === "SitStand" || actionName === "Bow" || actionName === "Wave") {
+                newAction.setLoop(THREE.LoopOnce);
+                newAction.clampWhenFinished = true;
+            } else {
+                newAction.setLoop(THREE.LoopRepeat);
+            }
+            newAction.fadeIn(0.5);
+            newAction.play();
+        }
+
+        activeActionRef.current = actionName;
 
     }, [
         aiState.animation,
+        aiState.action,
+        isRoom,
+        stage,
+        isSpeaking,
+        hasPlayedArrival,
         actions,
     ]);
 
