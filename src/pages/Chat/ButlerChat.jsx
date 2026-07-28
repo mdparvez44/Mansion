@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 
 import { useButler } from "../../context/ButlerContext.jsx";
 
@@ -7,6 +7,7 @@ import { askButler } from "../../api/butlerApi.js";
 
 export const ButlerChat = () => {
     const navigate = useNavigate();
+    const location = useLocation();
 
     const [input, setInput] =
         useState("");
@@ -24,6 +25,7 @@ export const ButlerChat = () => {
     useEffect(() => {
         if (!aiState.message) return;
 
+        let isMounted = true;
         speechSynthesis.cancel();
         const speech = new SpeechSynthesisUtterance(aiState.message);
         speech.rate = 0.92;
@@ -31,10 +33,11 @@ export const ButlerChat = () => {
         speech.volume = 1;
 
         speech.onstart = () => {
-            setIsSpeaking(true);
+            if (isMounted) setIsSpeaking(true);
         };
 
         const handleNavigation = () => {
+            if (!isMounted) return;
             setIsSpeaking(false);
             if (aiState.action === "go_to_masterroom") {
                 setAiState((prev) => ({
@@ -53,6 +56,7 @@ export const ButlerChat = () => {
         speechSynthesis.speak(speech);
 
         return () => {
+            isMounted = false;
             speechSynthesis.cancel();
             setIsSpeaking(false);
         };
@@ -149,7 +153,7 @@ export const ButlerChat = () => {
         }
     };
 
-    const isRoom = window.location.pathname === "/room";
+    const isRoom = location.pathname === "/room";
 
     const suggestions = isRoom
         ? [

@@ -32,5 +32,5 @@ export const useSpeechAnimation = (
     return () =>
       clearInterval(interval);
 
-  }, [speaking]);
+  }, [speaking, setMouth]);
 };

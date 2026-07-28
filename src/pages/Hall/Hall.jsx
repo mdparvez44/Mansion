@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { Canvas } from "@react-three/fiber";
-import { CameraControls, Environment, Gltf, Preload } from "@react-three/drei";
+import { CameraControls, Environment, Gltf, Preload, Loader } from "@react-three/drei";
 
 import { useButler } from "../../context/ButlerContext.jsx";
 
@@ -55,7 +55,13 @@ export default function Hall() {
                 <Environment preset="sunset" />
 
                 <ambientLight intensity={1} />
-                <directionalLight position={[5, 10, 5]} intensity={2} castShadow />
+                <directionalLight
+                    position={[5, 10, 5]}
+                    intensity={2}
+                    castShadow
+                    shadow-mapSize-width={1024}
+                    shadow-mapSize-height={1024}
+                />
 
                 <Staff
                     model="maid"
@@ -67,6 +73,8 @@ export default function Hall() {
 
                 <Preload all />
             </Canvas>
+
+            <Loader />
 
             {/* 🧠 Chat ONLY AFTER VIDEO */}
             {videoDone && <ButlerChat />}

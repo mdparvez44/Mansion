@@ -1,6 +1,6 @@
 import { useRef, useEffect, useState } from "react";
 import { Canvas } from "@react-three/fiber";
-import { CameraControls, Environment, Gltf, Preload } from "@react-three/drei";
+import { CameraControls, Environment, Gltf, Preload, Loader } from "@react-three/drei";
 import { useButler } from "../../context/ButlerContext.jsx";
 import { ButlerChat } from "../Chat/ButlerChat.jsx";
 import { Staff } from "../Staff/Staff.jsx";
@@ -24,16 +24,25 @@ export default function Room() {
     const { setAiState } = useButler();
     const [stage, setStage] = useState("video"); // "video" | "flash" | "revealed"
     const videoRef = useRef(null);
+    const flashTimerRef = useRef(null);
 
     // Handle when video ends
     const handleVideoEnd = () => {
         setStage("flash");
         
         // Trigger the slow fade-out after a very short delay to establish the white screen
-        setTimeout(() => {
+        if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
+        flashTimerRef.current = setTimeout(() => {
             setStage("revealed");
         }, 150);
     };
+
+    // Cleanup timer on unmount
+    useEffect(() => {
+        return () => {
+            if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
+        };
+    }, []);
 
     // When room is revealed, set the initial butler dialogue
     useEffect(() => {
@@ -114,7 +123,13 @@ export default function Room() {
                     <Environment preset="sunset" />
 
                     <ambientLight intensity={1} />
-                    <directionalLight position={[5, 10, 5]} intensity={2} castShadow />
+                    <directionalLight
+                        position={[5, 10, 5]}
+                        intensity={2}
+                        castShadow
+                        shadow-mapSize-width={1024}
+                        shadow-mapSize-height={1024}
+                    />
 
                     <Staff
                         model="maid"
@@ -128,6 +143,8 @@ export default function Room() {
                     <Preload all />
                 </Canvas>
             </div>
+
+            <Loader />
 
             {stage === "revealed" && <ButlerChat />}
         </div>

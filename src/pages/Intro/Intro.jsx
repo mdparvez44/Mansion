@@ -10,8 +10,11 @@ function Intro() {
     const navigate = useNavigate();
     const audioStarted = useRef(false);
     const audioRef = useRef(null);
+    const timerRef = useRef(null);
 
     useEffect(() => {
+        let isMounted = true;
+
         const startExperience = () => {
             if (audioStarted.current) return;
             audioStarted.current = true;
@@ -34,21 +37,28 @@ function Intro() {
 
             audioRef.current = [wind, birds, ambience];
 
-            setTimeout(() => {
+            timerRef.current = setTimeout(() => {
                 audioRef.current?.forEach((a) => {
                     a.pause();
                     a.currentTime = 0;
                 });
 
-                navigate("/gate");
+                if (isMounted) {
+                    navigate("/gate");
+                }
             }, 5000);
         };
 
         window.addEventListener("click", startExperience);
 
         return () => {
+            isMounted = false;
             window.removeEventListener("click", startExperience);
-            audioRef.current?.forEach((a) => a.pause());
+            if (timerRef.current) clearTimeout(timerRef.current);
+            audioRef.current?.forEach((a) => {
+                a.pause();
+                a.currentTime = 0;
+            });
         };
     }, [navigate]);
 

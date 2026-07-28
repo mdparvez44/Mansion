@@ -10,15 +10,24 @@ export default function Gate() {
     const [enterMansion, setEnterMansion] = useState(false);
 
     const bellRef = useRef(null);
+    const timerRef = useRef(null);
 
     useEffect(() => {
-        bellRef.current = new Audio("/sounds/bell.mp3");
-        bellRef.current.volume = 0.8;
+        const audio = new Audio("/sounds/bell.mp3");
+        audio.volume = 0.8;
+        bellRef.current = audio;
+
+        return () => {
+            if (timerRef.current) clearTimeout(timerRef.current);
+            audio.pause();
+            audio.currentTime = 0;
+        };
     }, []);
 
     const handleBellClick = () => {
-        bellRef.current?.play();
-        setTimeout(() => setPlayTeleport(true), 3000);
+        bellRef.current?.play().catch(() => {});
+        if (timerRef.current) clearTimeout(timerRef.current);
+        timerRef.current = setTimeout(() => setPlayTeleport(true), 3000);
     };
 
     useEffect(() => {

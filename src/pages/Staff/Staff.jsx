@@ -9,16 +9,24 @@ import {
     useAnimations,
 } from "@react-three/drei";
 
+import idleJson from "../../../public/animations/Idle.json";
+import walkJson from "../../../public/animations/Walking.json";
+import waveJson from "../../../public/animations/Waving.json";
+import bowJson from "../../../public/animations/bow.json";
+import sitStandJson from "../../../public/animations/sit_stand.json";
+
 import {
+    useMemo,
     useEffect,
     useRef,
     useState,
 } from "react";
 
-
 import { useFrame } from "@react-three/fiber";
 
 import { useButler } from "../../context/ButlerContext.jsx";
+
+const VISEMES = ["A", "E", "O", "U", "M"];
 
 export const Staff = (props) => {
     const { isRoom, stage } = props;
@@ -35,60 +43,46 @@ export const Staff = (props) => {
         "/models/maid/rp_carla_rigged_001_yup_a.fbx"
     );
 
-    // =========================
-    // LOAD ANIMATIONS
-    // =========================
+    // Set model shadows once when maid loads
+    useEffect(() => {
+        if (!maid) return;
+        maid.traverse((child) => {
+            if (child.isMesh) {
+                child.castShadow = true;
+                child.receiveShadow = true;
+            }
+        });
+    }, [maid]);
 
-    const idle = useFBX(
-        "/animations/Idle.fbx"
-    );
-
-    const bow = useFBX(
-        "/animations/bow.fbx"
-    );
-
-    const walk = useFBX(
-        "/animations/Walking.fbx"
-    );
-
-    const wave = useFBX(
-        "/animations/Waving.fbx"
-    );
-
-    const sitStand = useFBX(
-        "/animations/sit_stand.fbx"
-    );
-
-    // =========================
-    // RENAME ANIMATIONS
-    // =========================
-
-    idle.animations[0].name = "Idle";
-
-    bow.animations[0].name = "Bow";
-
-    walk.animations[0].name = "Walk";
-
-    wave.animations[0].name = "Wave";
-
-    if (sitStand.animations && sitStand.animations.length > 0) {
-        sitStand.animations[0].name = "SitStand";
-    }
+    // Memory cleanup on unmount
+    useEffect(() => {
+        return () => {
+            if (!maid) return;
+            maid.traverse((child) => {
+                if (child.isMesh) {
+                    child.geometry?.dispose();
+                    if (child.material) {
+                        const mats = Array.isArray(child.material) ? child.material : [child.material];
+                        mats.forEach((m) => m.dispose());
+                    }
+                }
+            });
+        };
+    }, [maid]);
 
     // =========================
-    // COMBINE ALL
+    // LOAD ANIMATIONS FROM JSON
     // =========================
 
-    const { actions, mixer } = useAnimations(
-        [
-            idle.animations[0],
-            bow.animations[0],
-            walk.animations[0],
-            wave.animations[0],
-            sitStand.animations[0],
-        ],
-        group
-    );
+    const animationClips = useMemo(() => [
+        THREE.AnimationClip.parse(idleJson),
+        THREE.AnimationClip.parse(bowJson),
+        THREE.AnimationClip.parse(walkJson),
+        THREE.AnimationClip.parse(waveJson),
+        THREE.AnimationClip.parse(sitStandJson),
+    ], []);
+
+    const { actions, mixer } = useAnimations(animationClips, group);
 
     // =========================
     // BLINK SYSTEM
@@ -118,14 +112,6 @@ export const Staff = (props) => {
     // TALKING MOUTH
     // =========================
 
-    const visemes = [
-        "A",
-        "E",
-        "O",
-        "U",
-        "M",
-    ];
-
     const [mouth, setMouth] =
         useState("M");
 
@@ -143,7 +129,7 @@ export const Staff = (props) => {
         const interval = setInterval(() => {
 
             setMouth(
-                visemes[i % visemes.length]
+                VISEMES[i % VISEMES.length]
             );
 
             i++;
@@ -176,7 +162,7 @@ export const Staff = (props) => {
                     child.morphTargetInfluences;
 
                 // Reset only the viseme mouth target influences
-                visemes.forEach((v) => {
+                VISEMES.forEach((v) => {
                     const mouthName = `mouth_${v}`;
                     if (dict[mouthName] !== undefined) {
                         influences[dict[mouthName]] = 0;
@@ -326,20 +312,6 @@ export const Staff = (props) => {
         hasPlayedArrival,
         actions,
     ]);
-
-    // =========================
-    // MODEL SHADOWS
-    // =========================
-
-    maid.traverse((child) => {
-
-        if (child.isMesh) {
-
-            child.castShadow = true;
-
-            child.receiveShadow = true;
-        }
-    });
 
     return (
         <group
