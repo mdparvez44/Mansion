@@ -1,16 +1,29 @@
 import { useGLTF } from "@react-three/drei";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "../Intro/Intro.css";
 
 
 useGLTF.preload("/models/hall.glb");
+// Preload Gate component chunk to ensure smooth transition without suspense fallback
+import("../Gate/Gate");
 
 function Intro() {
     const navigate = useNavigate();
     const audioStarted = useRef(false);
     const audioRef = useRef(null);
-    const timerRef = useRef(null);
+    const timeoutRef = useRef(null);
+    const [isZooming, setIsZooming] = useState(false);
+
+    const stopAudio = () => {
+        if (audioRef.current) {
+            audioRef.current.forEach((track) => {
+                track.pause();
+                track.currentTime = 0;
+            });
+            audioRef.current = null;
+        }
+    };
 
     useEffect(() => {
         let isMounted = true;
@@ -18,6 +31,9 @@ function Intro() {
         const startExperience = () => {
             if (audioStarted.current) return;
             audioStarted.current = true;
+
+            // Trigger slow cinematic background zoom
+            setIsZooming(true);
 
             const wind = new Audio("/sounds/wind.mp3");
             const birds = new Audio("/sounds/birds.mp3");
@@ -37,36 +53,41 @@ function Intro() {
 
             audioRef.current = [wind, birds, ambience];
 
-            timerRef.current = setTimeout(() => {
-                audioRef.current?.forEach((a) => {
-                    a.pause();
-                    a.currentTime = 0;
-                });
-
+            // Wait 3 seconds for cinematic zoom and sound transition before navigating
+            timeoutRef.current = setTimeout(() => {
                 if (isMounted) {
+                    stopAudio();
                     navigate("/gate");
                 }
-            }, 5000);
+            }, 3000);
         };
 
         window.addEventListener("click", startExperience);
+        window.addEventListener("touchstart", startExperience);
+        window.addEventListener("keydown", startExperience);
 
         return () => {
             isMounted = false;
+            audioStarted.current = false;
+            if (timeoutRef.current) {
+                clearTimeout(timeoutRef.current);
+            }
+            stopAudio();
             window.removeEventListener("click", startExperience);
-            if (timerRef.current) clearTimeout(timerRef.current);
-            audioRef.current?.forEach((a) => {
-                a.pause();
-                a.currentTime = 0;
-            });
+            window.removeEventListener("touchstart", startExperience);
+            window.removeEventListener("keydown", startExperience);
         };
     }, [navigate]);
 
     return (
-        <>
+        <div style={{ width: "100vw", height: "100vh", position: "relative", cursor: "pointer" }}>
             {/* Background */}
             <div className="bgLayer">
-                <img src="/images/scene1.jpeg" className="bgImage" alt="bg" />
+                <img
+                    src="/images/scene1.jpeg"
+                    className={`bgImage ${isZooming ? "zooming" : ""}`}
+                    alt="bg"
+                />
             </div>
 
             {/* DARK LAYER */}
@@ -82,8 +103,11 @@ function Intro() {
                 <h4 className="subtitle">
                     A personal portfolio guided by an AI Butler.
                 </h4>
+                <div className="enterHint">
+                    [ Click anywhere to enter ]
+                </div>
             </div>
-        </>
+        </div>
     );
 }
 

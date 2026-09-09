@@ -19,18 +19,6 @@
     z-index: 0;
   }
 
-  /* 🌑 cinemsatic dark overlay */
-  .darkOverlay {
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(
-      circle at center,
-      rgba(0,0,0,0.2),
-      rgba(0,0,0,0.75)
-    );
-    z-index: 1;
-  }
-
   .teleportOverlay {
     position: absolute;
     inset: 0;
